@@ -1,0 +1,8 @@
+# Arquivos de configuração e dados do Clus/MHC-CNN não são código-fonte.
+# Sem isso, o GitHub classifica os arquivos .s como "Assembly".
+*.s      linguist-detectable=false
+*.arff   linguist-detectable=false
+*.out    linguist-detectable=false
+*.model  linguist-detectable=false
+*.csv    linguist-detectable=false
+*.txt    linguist-detectable=false
