@@ -92,26 +92,45 @@ Na base Expr, a etapa de correlação removeu **36 atributos redundantes**, que 
 - A etapa de correlação só age quando precisa: em Cellcycle e Eisen, nenhum par passou de 0,9, e nada foi removido.
 - O Clus-HMC (árvores) se mostrou **robusto** a atributos correlacionados. Já a rede neural competitiva MHC-CNN **se beneficiou** da descorrelação em várias bases, como Pheno (+0,07) e Expr (+0,03).
 
-## 📁 Estrutura do repositório
+## 🐍 Código
 
-```text
-GO<Base>/
-├── GO<Base>Treino.csv / GO<Base>Teste.csv       # bases reduzidas pelo FSC-HMC
-├── GO<Base>_corr_grafico_antes.png / _depois.png # heatmaps de correlação
-├── Clus-HMC/
-│   ├── GO<Base>.s                               # arquivo de configuração do Clus
-│   ├── GO<Base>Treino.arff / GO<Base>Teste.arff # dados no formato ARFF hierárquico
-│   ├── hierarchy.txt                            # hierarquia de classes
-│   └── GO<Base>.out / GO<Base>.model            # saída e modelo gerados (inclui AUPRC)
-└── MHC-CNN/
-    ├── GO<Base>Treinamento.txt / GO<Base>Teste.txt
-    ├── GO<Base>pesoinicial.txt / GO<Base>PesoFinal.txt
-    └── GO<Base>iteracao = 1000CurvaPR.txt       # curva precisão–revocação
+A etapa de correlação está em [`src/fsc_hmc.py`](src/fsc_hmc.py), escrita em Python com pandas, NumPy, Matplotlib e seaborn. O módulo faz quatro coisas:
+
+1. **Mapeia** cada coluna da base reduzida pelo FSF-HMC para a coluna correspondente na base original.
+2. **Calcula o *Fisher Score*** de cada atributo sobre o treino original, comparando quem pertence e quem não pertence a cada classe e ponderando pela frequência das classes. Também aceita os scores prontos, por arquivo.
+3. **Filtra por correlação** seguindo o Quadro 2 da monografia: ordem decrescente de score, comparando só com os atributos já mantidos, limiar |ρ| ≥ 0,9.
+4. **Salva** as bases finais de treino e teste e os *heatmaps* de correlação antes e depois.
+
+### Como executar
+
+Os arquivos de entrada são CSV sem cabeçalho, com os atributos numéricos e, na última coluna, os rótulos separados por `@`.
+
+```bash
+pip install -r requirements.txt
+
+python src/fsc_hmc.py \
+  --original   GOChurchTreinamento_original.csv \
+  --fsf-treino GOChurchTreinamento_FSF-HMC.csv \
+  --fsf-teste  GOChurchTeste_FSF-HMC.csv \
+  --saida      resultados/GOChurch \
+  --nome       GOChurch
 ```
 
-Os experimentos de referência com o FSF-HMC estão no repositório [FSF-Corr](https://github.com/LuisAndree/FSF-Corr).
+Exemplo de saída para a base Church:
 
-## ▶️ Como reproduzir (Clus-HMC)
+```text
+RELATÓRIO: GOChurch (FSC-HMC) | limiar de correlação = 0.9
+============================================================
+Atributos originais:            27
+Mantidos pelo FSF-HMC:          7
+Removidos pela correlação:      1 -> [9]
+Atributos finais (FSC-HMC):     6 -> [2, 3, 19, 20, 21, 22]
+Percentual de redução:          77.78%
+```
+
+✅ **Reprodutibilidade:** rodando o módulo sobre as bases da Church do repositório [FSF-Corr](https://github.com/LuisAndree/FSF-Corr), as bases geradas ficam **idênticas** às publicadas em [`GOChurch/MHC-CNN`](GOChurch/MHC-CNN).
+
+### Avaliação com o Clus-HMC
 
 Com o [Clus](https://dtai.cs.kuleuven.be/clus/) instalado, dentro da pasta `Clus-HMC` de cada base:
 
@@ -120,6 +139,27 @@ java -jar Clus.jar GO<Base>.s
 ```
 
 O arquivo `.out` gerado traz a medida *pooled* AUPRC usada nas tabelas acima.
+
+## 📁 Estrutura do repositório
+
+```text
+src/fsc_hmc.py                                     # implementação da etapa de correlação
+requirements.txt
+GO<Base>/
+├── GO<Base>Treino.csv / GO<Base>Teste.csv         # bases reduzidas pelo FSC-HMC
+├── GO<Base>_corr_grafico_antes.png / _depois.png  # heatmaps de correlação
+├── Clus-HMC/
+│   ├── GO<Base>.s                                 # arquivo de configuração do Clus
+│   ├── GO<Base>Treino.arff / GO<Base>Teste.arff   # dados no formato ARFF hierárquico
+│   ├── hierarchy.txt                              # hierarquia de classes
+│   └── GO<Base>.out / GO<Base>.model              # saída e modelo gerados (inclui AUPRC)
+└── MHC-CNN/
+    ├── GO<Base>Treinamento.txt / GO<Base>Teste.txt
+    ├── GO<Base>pesoinicial.txt / GO<Base>PesoFinal.txt
+    └── GO<Base>iteracao = 1000CurvaPR.txt         # curva precisão–revocação
+```
+
+As bases originais e as reduzidas pelo FSF-HMC, usadas como entrada, estão no repositório [FSF-Corr](https://github.com/LuisAndree/FSF-Corr).
 
 ## 📚 Referência principal
 
